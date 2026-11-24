@@ -14,6 +14,7 @@ const NAV = [
   { href: '/employees',  icon: '◎',  key: 'employees' },
   { href: '/directions', icon: '⬡',  key: 'directions' },
   { href: '/calculator', icon: '🧮', key: 'calculator' },
+  { href: '/labor',      icon: '💰', key: 'labor' },
   { href: '/switches',   icon: '🔌', key: 'switches' },
   { href: '/invoice',    icon: '🧾', key: 'invoice' },
   { href: '/sellers',    icon: '🤝', key: 'sellers' },
