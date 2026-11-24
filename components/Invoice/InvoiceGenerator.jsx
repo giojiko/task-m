@@ -154,10 +154,9 @@ function buildInvoiceHTML({ client, selectedItems, invoiceNumber, issueDate, due
       <table>
         <tr><td>კომპანია</td><td class="val bold">Smart Pro Georgia</td></tr>
         <tr><td>საიდ. კოდი</td><td class="val">402336307</td></tr>
-        <tr><td>მისამართი</td><td class="val">კოსმონავტების სან. N91, სართ. N8, ბ. N58, III ბლ.</td></tr>
-        <tr><td></td><td class="val">თბილისი, საქართველო</td></tr>
+        <tr><td>მისამართი</td><td class="val">თბილისი, აკაკი წერეთლის 56</td></tr>
         <tr><td>ტელეფონი</td><td class="val">+995 505 55 65 65</td></tr>
-        <tr><td>ელ. ფოსტა</td><td class="val">gj.jikia@smartpro.ge</td></tr>
+        <tr><td>ელ. ფოსტა</td><td class="val">giorgi.j@smartpro.ge</td></tr>
         <tr><td>ვებ-საიტი</td><td class="val">www.smartpro.ge</td></tr>
       </table>
     </div>
@@ -224,7 +223,7 @@ function buildInvoiceHTML({ client, selectedItems, invoiceNumber, issueDate, due
 
   <div class="inv-footer">
     <div class="footer-contact">
-      <span>+995 505 55 65 65</span> &nbsp;·&nbsp; gj.jikia@smartpro.ge &nbsp;·&nbsp; www.smartpro.ge
+      <span>+995 505 55 65 65</span> &nbsp;·&nbsp; giorgi.j@smartpro.ge &nbsp;·&nbsp; www.smartpro.ge
     </div>
     <div class="footer-qr">
       <img id="qr-fb" src="" alt="QR" style="width:48px;height:48px"/>
