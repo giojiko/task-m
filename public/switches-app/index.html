@@ -623,7 +623,7 @@ function ledgerHtml(){
   setTimeout(syncLv,0);
   const findSer=sid=>{for(const cat of Object.values(catalogs)){const sr=cat.series?.find(x=>x.id===sid);if(sr)return sr;}return catalog.series.find(x=>x.id===sid)||null};
   const lines=cart.map((l,i)=>{const it=byId[l.id];if(!it)return"";const s=findSer(it.sid);const col=(s?s.colors.find(c=>c.id===l.color)||s.colors[0]:{ka:"?"});const k=lineCalc(l);
-    const lv=lvl(k);return`<div class="line${lv?" lv-"+lv:""}" data-i="${i}"><div class="t">${esc(it.ka)}<br><i>${esc(s?.ka||"")} · ${esc(col.ka)} · <b>${esc(it.code)}</b></i>${s&&s.colors.length>1?`<span class="lc">${s.colors.map(c=>`<button type="button" data-linecolor="${c.id}" data-i="${i}" title="${esc(c.ka)}" aria-label="${esc(c.ka)}" aria-pressed="${c.id===col.id}" style="background:${c.hex}"></button>`).join("")}</span>`:""}</div><button class="x" data-rm="${i}" aria-label="წაშლა">×</button>
+    const lv=lvl(k);return`<div class="line${lv?" lv-"+lv:""}" data-i="${i}"><div class="t">${esc(it.ka)}<br><i>${esc(s?.ka||"")} · ${esc(col.ka)} · <b>${esc(it.code)}</b></i>${s&&s.colors.length>1?`<span class="lc">${s.colors.map(c=>`<button type="button" data-linecolor="${c.id}" data-i="${i}" title="${esc(c.ka)}" aria-label="${esc(c.ka)}" aria-pressed="${c.id===col.id}" style="background:${c.hex}"></button>`).join("")}</span>`:""}${seriesSelHtml(it,i)}</div><button class="x" data-rm="${i}" aria-label="წაშლა">×</button>
       <div class="m"><label>რაოდენობა <input class="lq" data-lq="${i}" inputmode="numeric" value="${l.qty}"></label><label>ფასი <input class="sale${k.man?" man":""}" data-sale="${i}" inputmode="decimal" ${role()==="specialist"?"readonly":""} value="${k.sale==null?"":k.sale.toFixed(2)}" title="ფასი დათვლილია სტანდარტული ნამატით; შეგიძლიათ შეცვალოთ. გასუფთავებით დაბრუნდება დათვლილზე"> ₾</label><span class="sum num">${k.sale==null?"—":gel(k.sale*l.qty)}</span></div><div class="lvmsg">${lv?LVMSG[lv]:""}</div></div>`}).join("");
   return`<aside class="panel ledger">
     <div class="phead"><h3>შეთავაზება კლიენტისთვის</h3><span class="status">${curQ?`რედაქტირდება № ${esc(curQ.no)} — ცვლილების შემდეგ დააჭირეთ "შენახვა"`:"ახალი შეთავაზება"}</span><span class="status" id="saved"></span></div>
@@ -632,7 +632,7 @@ function ledgerHtml(){
       <label>ობიექტი<input id="cl-project" value="${esc(client.project)}" placeholder="მაგალითად: ბინა, ვაკე"></label>
       <label class="full">შენიშვნა შეთავაზებაში<input id="cl-note" value="${esc(client.note)}" placeholder="არასავალდებულო"></label>
     </div>
-    ${bulkColorHtml()}
+    ${bulkSeriesHtml()}${bulkColorHtml()}
     <div class="lines">${lines||`<div class="empty">მონიშნეთ პროდუქტები მარცხენა ჩამონათვალში — აქ გამოჩნდება ფასი.</div>`}</div>
     <div class="totals" id="totals">${totalsHtml()}</div>
     <div class="actions">
@@ -867,6 +867,36 @@ function bulkColorHtml(){
   const all=id=>cart.every(l=>l.color===id);
   return`<div class="bulkc"><span>ფერის შეცვლა ყველა პოზიციაზე ერთად:</span>${[...seen.values()].map(c=>`<button type="button" class="cbtn" data-bulkcolor="${c.id}" aria-pressed="${all(c.id)}"><i style="background:${c.hex}"></i>${esc(c.ka)}</button>`).join("")}</div>`;
 }
+/* ---------- series: one-click change (same brand, matched by kind + Georgian name) ---------- */
+function seriesList(){return activeCatalog().series||[]}
+const kaNorm=ka=>String(ka||"").replace(/\s*\([^)]*მილიმეტრი\)\s*$/,"").trim();
+function matchInSeries(it,T){const k=kaNorm(it.ka);return T.items.find(x=>x.kind===it.kind&&x.ka===it.ka)||T.items.find(x=>x.kind===it.kind&&kaNorm(x.ka)===k)||null}
+function seriesSelHtml(it,i){
+  const list=seriesList();if(list.length<2||!list.some(s=>s.id===it.sid))return"";
+  const opts=list.filter(s=>s.id===it.sid||matchInSeries(it,s));if(opts.length<2)return"";
+  return`<select class="ls" data-lineseries="1" data-i="${i}" aria-label="სერია" style="margin-left:6px;font-size:11.5px;padding:1px 3px">${opts.map(s=>`<option value="${s.id}"${s.id===it.sid?" selected":""}>${esc(s.name||s.ka)}</option>`).join("")}</select>`;
+}
+function bulkSeriesHtml(){
+  if(!cart.length)return"";const list=seriesList();if(list.length<2)return"";
+  const ls=cart.filter(l=>{const it=byId[l.id];return it&&list.some(s=>s.id===it.sid)});if(!ls.length)return"";
+  return`<div class="bulkc"><span>სერიის შეცვლა ყველა პოზიციაზე ერთად:</span>${list.map(s=>`<button type="button" class="chip" data-bulkseries="${s.id}" aria-pressed="${ls.every(l=>byId[l.id].sid===s.id)}">${esc(s.name||s.ka)}</button>`).join("")}</div>`;
+}
+function convertLine(l,T){
+  const it=byId[l.id];if(!it||it.sid===T.id)return false;
+  const m=matchInSeries(it,T);if(!m)return false;
+  l.id=m.id;if(!T.colors.some(c=>c.id===l.color))l.color=T.colors[0].id;l.sale=null;l.mk=null;return true;
+}
+function setLineSeries(i,sid){
+  const l=cart[i],T=seriesList().find(x=>x.id===sid);if(!l||!T)return;
+  if(convertLine(l,T)){mergeCart();saveCart();render()}else render();
+}
+function setAllSeries(sid){
+  const list=seriesList(),T=list.find(x=>x.id===sid);if(!T)return;
+  let changed=0,skipped=0;
+  cart.forEach(l=>{const it=byId[l.id];if(!it||!list.some(s=>s.id===it.sid)||it.sid===sid)return;if(convertLine(l,T))changed++;else skipped++});
+  mergeCart();ui.sid=sid;saveUi();saveCart();render();
+  toast(changed?`სერია შეიცვალა ${changed} პოზიციაზე`+(skipped?`; ${skipped} პოზიციას ამ სერიაში ანალოგი არ აქვს და უცვლელი დარჩა`:"")+`. ხელით ჩაწერილი ფასები გასუფთავდა. შეცვლილი შეთავაზების შესანახად დააჭირეთ „შენახვა“`:(skipped?"ამ სერიაში ანალოგიური პროდუქტები ვერ მოიძებნა":"ყველა პოზიცია უკვე ამ სერიაშია"));
+}
 function mergeCart(){const out=[];cart.forEach(l=>{const j=out.findIndex(x=>x.id===l.id&&x.color===l.color);if(j>-1)out[j].qty+=l.qty;else out.push(l)});cart=out}
 function setLineColor(i,cid){
   const l=cart[i];if(!l||l.color===cid)return;
@@ -961,6 +991,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.rm!=null){cart.splice(+t.dataset.rm,1);saveCart();render();return}
   if(t.dataset.gallery){showGallery(t.dataset.gallery);return}
   if(t.closest(".gimg")){t.closest(".gimg").classList.toggle("zoom");return}
+  if(t.dataset.bulkseries){setAllSeries(t.dataset.bulkseries);return}
   if(t.dataset.bulkcolor){setAllColor(t.dataset.bulkcolor);return}
   if(t.dataset.linecolor!=null){setLineColor(+t.dataset.i,t.dataset.linecolor);return}
   if(t.id==="orderen"){showOrder(cart,curQ?curQ.no:"");return}
@@ -1028,6 +1059,7 @@ function setQty(id,q){
   if(q===0){if(i>-1)cart.splice(i,1)}else if(i>-1)cart[i].qty=q;else cart.push({id,color:ui.color,qty:q});
   saveCart();render();
 }
+document.addEventListener("change",e=>{const t=e.target;if(t&&t.dataset&&t.dataset.lineseries){setLineSeries(+t.dataset.i,t.value)}});
 document.addEventListener("input",e=>{
   const t=e.target;
   if(t.dataset.smk){const v=t.value.trim().replace(",",".");settings.seriesMk={...(settings.seriesMk||{}),[t.dataset.smk]:v===""?null:v};saveSettings();const ex=$("#example");if(ex)ex.innerHTML=exampleHtml();return}
