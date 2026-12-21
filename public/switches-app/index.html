@@ -117,6 +117,11 @@ h2.step b{background:var(--ink);color:var(--bg);border-radius:50%;width:20px;hei
 .line .t{font-size:13px;min-width:0}
 .line .t b{font-family:var(--f-num);font-weight:500;font-size:11.5px;color:var(--muted)}
 .line .t i{font-style:normal;color:var(--muted);font-size:11.5px}
+.bulkc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.bulkc .cbtn{font-size:12px;padding:3px 9px 3px 4px}
+.lc{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}
+.lc button{width:15px;height:15px;border-radius:50%;border:1px solid rgb(0 0 0 / .25);padding:0;cursor:pointer}
+.lc button[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
 .line .x{border:0;background:transparent;color:var(--muted);font-size:16px;padding:0 2px;align-self:start}
 .line .m{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .line .m input.sale{width:80px;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:var(--bg);text-align:right;font-family:var(--f-num)}
@@ -618,7 +623,7 @@ function ledgerHtml(){
   setTimeout(syncLv,0);
   const findSer=sid=>{for(const cat of Object.values(catalogs)){const sr=cat.series?.find(x=>x.id===sid);if(sr)return sr;}return catalog.series.find(x=>x.id===sid)||null};
   const lines=cart.map((l,i)=>{const it=byId[l.id];if(!it)return"";const s=findSer(it.sid);const col=(s?s.colors.find(c=>c.id===l.color)||s.colors[0]:{ka:"?"});const k=lineCalc(l);
-    const lv=lvl(k);return`<div class="line${lv?" lv-"+lv:""}" data-i="${i}"><div class="t">${esc(it.ka)}<br><i>${esc(s?.ka||"")} · ${esc(col.ka)} · <b>${esc(it.code)}</b></i></div><button class="x" data-rm="${i}" aria-label="წაშლა">×</button>
+    const lv=lvl(k);return`<div class="line${lv?" lv-"+lv:""}" data-i="${i}"><div class="t">${esc(it.ka)}<br><i>${esc(s?.ka||"")} · ${esc(col.ka)} · <b>${esc(it.code)}</b></i>${s&&s.colors.length>1?`<span class="lc">${s.colors.map(c=>`<button type="button" data-linecolor="${c.id}" data-i="${i}" title="${esc(c.ka)}" aria-label="${esc(c.ka)}" aria-pressed="${c.id===col.id}" style="background:${c.hex}"></button>`).join("")}</span>`:""}</div><button class="x" data-rm="${i}" aria-label="წაშლა">×</button>
       <div class="m"><label>რაოდენობა <input class="lq" data-lq="${i}" inputmode="numeric" value="${l.qty}"></label><label>ფასი <input class="sale${k.man?" man":""}" data-sale="${i}" inputmode="decimal" ${role()==="specialist"?"readonly":""} value="${k.sale==null?"":k.sale.toFixed(2)}" title="ფასი დათვლილია სტანდარტული ნამატით; შეგიძლიათ შეცვალოთ. გასუფთავებით დაბრუნდება დათვლილზე"> ₾</label><span class="sum num">${k.sale==null?"—":gel(k.sale*l.qty)}</span></div><div class="lvmsg">${lv?LVMSG[lv]:""}</div></div>`}).join("");
   return`<aside class="panel ledger">
     <div class="phead"><h3>შეთავაზება კლიენტისთვის</h3><span class="status">${curQ?`რედაქტირდება № ${esc(curQ.no)} — ცვლილების შემდეგ დააჭირეთ "შენახვა"`:"ახალი შეთავაზება"}</span><span class="status" id="saved"></span></div>
@@ -627,12 +632,14 @@ function ledgerHtml(){
       <label>ობიექტი<input id="cl-project" value="${esc(client.project)}" placeholder="მაგალითად: ბინა, ვაკე"></label>
       <label class="full">შენიშვნა შეთავაზებაში<input id="cl-note" value="${esc(client.note)}" placeholder="არასავალდებულო"></label>
     </div>
+    ${bulkColorHtml()}
     <div class="lines">${lines||`<div class="empty">მონიშნეთ პროდუქტები მარცხენა ჩამონათვალში — აქ გამოჩნდება ფასი.</div>`}</div>
     <div class="totals" id="totals">${totalsHtml()}</div>
     <div class="actions">
       <button class="btn primary" id="saveq" ${cart.length&&!badCount()?"":"disabled"}>შენახვა</button>
       <button class="btn" id="preview" ${cart.length&&!badCount()?"":"disabled"}>კლიენტის ვერსია</button>
       <button class="btn" id="download" ${cart.length&&!badCount()?"":"disabled"}>ჩამოტვირთვა დასაბეჭდად</button>
+      <button class="btn" id="orderen" ${cart.length?"":"disabled"} title="ინგლისური ვერსია უცხოელი მომწოდებლისთვის: მოდელი, სახელი, სერია, ფერი და რაოდენობა — ფასების გარეშე">შეკვეთა ინგლისურად (ფასების გარეშე)</button>
       <button class="btn ghost" id="clear" ${cart.length||curQ?"":"disabled"}>ახალი შეთავაზება</button>
     </div>
     <p class="note">ფასი დათვლილია სტანდარტული ნამატით და ხელითაც იცვლება. მოგება ჩანს "შეთავაზებების" ცხრილში. დაბეჭდვისას ან ჩამოტვირთვისას შეთავაზება ავტომატურად ინახება "შეთავაზებების" ცხრილში.</p>
@@ -770,7 +777,7 @@ function renderQuotes(){
   $("#view").innerHTML=`<section class="panel"><div class="phead"><h3 style="margin:0;font-size:15px">შედგენილი შეთავაზებები</h3><span class="status">${quotes.length} შეთავაზება</span><input class="search" id="qsearch" placeholder="ძებნა: კლიენტი, ობიექტი, ნომერი" value="${esc(ui.qq||"")}"></div>
   ${list.length?`<div class="tblwrap"><table class="pt qt"><thead><tr><th>ნომერი</th><th>თარიღი</th><th>კლიენტი</th><th>ობიექტი</th><th style="text-align:right">რაოდენობა (პოზიცია)</th><th style="text-align:right">კლიენტის ფასი</th><th></th></tr></thead><tbody>
   ${list.map(x=>{const lt=liveTotal(x);return`<tr${curQ&&curQ.id===x.id?' class="has"':""}><td class="code">${esc(x.no)}</td><td style="white-space:nowrap">${d(x.updated||x.created)}</td><td>${esc(x.client?.name||"—")}</td><td>${esc(x.client?.project||"—")}</td><td class="cost">${x.lines.reduce((a,l)=>a+l.qty,0)} ცალი (${x.lines.length})</td><td class="cost"><b>${gel(lt||x.total)}</b></td>
-  <td style="white-space:nowrap">${approvalBadge(x)} ${isPending(x)&&isSuper()?`<button class="btn primary" data-qok="${x.id}">დადასტურება</button> `:""}<button class="btn" data-qopen="${x.id}">რედაქტირება</button> <button class="btn" data-qprint="${x.id}" ${isPending(x)?"disabled":""}>დაბეჭდვა</button> <button class="btn" data-qtoinv="${x.id}" ${isPending(x)?"disabled":""} style="background:var(--accent);color:#fff">📄 ინვოისი</button> <button class="btn ghost" data-qdel="${x.id}">წაშლა</button></td></tr>`}).join("")}
+  <td style="white-space:nowrap">${approvalBadge(x)} ${isPending(x)&&isSuper()?`<button class="btn primary" data-qok="${x.id}">დადასტურება</button> `:""}<button class="btn" data-qopen="${x.id}">რედაქტირება</button> <button class="btn" data-qprint="${x.id}" ${isPending(x)?"disabled":""}>დაბეჭდვა</button> <button class="btn" data-qorder="${x.id}" title="ინგლისური შეკვეთა ფასების გარეშე">შეკვეთა ინგლისურად</button> <button class="btn" data-qtoinv="${x.id}" ${isPending(x)?"disabled":""} style="background:var(--accent);color:#fff">📄 ინვოისი</button> <button class="btn ghost" data-qdel="${x.id}">წაშლა</button></td></tr>`}).join("")}
   <tr><td colspan="5" style="text-align:right;color:var(--muted)">სულ ${list.length} შეთავაზება</td><td class="cost"><b>${gel(T)}</b></td><td></td></tr></tbody></table></div>`
   :`<div class="empty">${quotes.length?"ძებნით ვერაფერი მოიძებნა.":"ჯერ არცერთი შეთავაზება არ არის შენახული. „შეთავაზების შედგენა“ გვერდზე დააჭირეთ „შენახვა“ ან დაბეჭდეთ — შეთავაზება აქ გამოჩნდება."}</div>`}</section>`;
 }
@@ -851,6 +858,66 @@ ${client.name?`<div><span>კლიენტი:</span> ${esc(client.name)}</div
 </body></html>`;
 }
 let PAGES=null;function pageSrc(n){if(PAGES===null){try{PAGES=JSON.parse(document.getElementById("cat-pages")?.textContent||"{}")}catch(e){PAGES={}}}return PAGES[n]||(n.startsWith("/")?n:"/switch-catalog/pages/"+n)}
+/* ---------- color: one-click change ---------- */
+function bulkColorHtml(){
+  if(!cart.length)return"";
+  const seen=new Map();
+  cart.forEach(l=>{const it=byId[l.id];const sr=it&&findSeries(it.sid);if(sr)sr.colors.forEach(c=>{if(!seen.has(c.id))seen.set(c.id,c)})});
+  if(seen.size<2)return"";
+  const all=id=>cart.every(l=>l.color===id);
+  return`<div class="bulkc"><span>ფერის შეცვლა ყველა პოზიციაზე ერთად:</span>${[...seen.values()].map(c=>`<button type="button" class="cbtn" data-bulkcolor="${c.id}" aria-pressed="${all(c.id)}"><i style="background:${c.hex}"></i>${esc(c.ka)}</button>`).join("")}</div>`;
+}
+function mergeCart(){const out=[];cart.forEach(l=>{const j=out.findIndex(x=>x.id===l.id&&x.color===l.color);if(j>-1)out[j].qty+=l.qty;else out.push(l)});cart=out}
+function setLineColor(i,cid){
+  const l=cart[i];if(!l||l.color===cid)return;
+  const it=byId[l.id];const sr=it&&findSeries(it.sid);if(!sr||!sr.colors.some(c=>c.id===cid))return;
+  l.color=cid;mergeCart();saveCart();render();
+}
+function setAllColor(cid){
+  let changed=0,skipped=0;
+  cart.forEach(l=>{if(l.color===cid)return;const it=byId[l.id];const sr=it&&findSeries(it.sid);
+    if(sr&&sr.colors.some(c=>c.id===cid)){l.color=cid;changed++}else skipped++});
+  mergeCart();ui.color=cid;saveUi();saveCart();render();
+  toast(changed?`ფერი შეიცვალა ${changed} პოზიციაზე`+(skipped?`; ${skipped} პოზიციას ეს ფერი არ აქვს და უცვლელი დარჩა`:"")+`. შეცვლილი შეთავაზების შესანახად დააჭირეთ „შენახვა“`:(skipped?"ამ ფერში პოზიციები არ არსებობს":"ყველა პოზიცია უკვე ამ ფერშია"));
+}
+
+/* ---------- English order for a foreign supplier (no prices) ---------- */
+function colorEn(c){if(!c)return"";const m={"თეთრი":"White","შავი":"Black","ოქროსფერი":"Gold","ნაცრისფერი":"Grey","ვერცხლისფერი":"Silver"};return m[c.ka]||c.en||c.id||""}
+function orderEnHtml(lines,ref){
+  const d=new Date();const ds=d.toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"});
+  const no=ref||"SP-"+d.toISOString().slice(2,10).replace(/-/g,"")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0");
+  const ls=lines.filter(l=>byId[l.id]);let total=0;
+  const rows=ls.map((l,i)=>{const it=byId[l.id];const sr=findSeries(it.sid);const col=sr?(sr.colors.find(c=>c.id===l.color)||sr.colors[0]):null;total+=l.qty;
+    return`<tr><td>${i+1}</td><td class="code">${esc(it.code)}</td><td>${esc(it.en||"")}</td><td>${esc(sr?sr.name:"")}</td><td>${esc(colorEn(col))}</td><td class="r">${l.qty}</td></tr>`}).join("");
+  return`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Order ${esc(no)}</title>
+<style>@page{size:A4;margin:14mm}body{font-family:Arial,Helvetica,sans-serif;color:#152233;margin:0;padding:24px;font-size:13px;background:#fff}
+.hd{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #2c6a9e;padding-bottom:12px;margin-bottom:16px}
+.hd h1{margin:0;font-size:20px;color:#2c6a9e}.hd .c{font-size:12px;line-height:1.6;color:#4a5566;text-align:right}
+.meta{display:flex;gap:28px;margin-bottom:14px;font-size:12.5px}.meta span{color:#5d6878}
+table{width:100%;border-collapse:collapse}th{background:#eef3f8;text-align:left;font-size:11.5px;padding:7px 8px;color:#3d4a5c}td{padding:7px 8px;border-bottom:1px solid #dfe4ea;vertical-align:middle}
+td.code{font-weight:700;white-space:nowrap}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tot{margin-top:12px;text-align:right;font-size:14px;font-weight:700}
+@media print{body{padding:0}}</style></head><body>
+<div class="hd"><div><h1>SmartPro Georgia</h1><div style="font-size:12px;color:#4a5566">Order request</div></div>
+<div class="c">+995 505 55 65 65<br>giorgi.j@smartpro.ge<br>Akaki Tsereteli Ave 56, Tbilisi, Georgia<br>www.smartpro.ge</div></div>
+<div class="meta"><div><span>Order No.:</span> ${esc(no)}</div><div><span>Date:</span> ${ds}</div></div>
+<table><thead><tr><th>No.</th><th>Model</th><th>Description</th><th>Series</th><th>Colour</th><th class="r">Quantity</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="tot">Total quantity: ${total} pcs</div>
+<script>window.addEventListener("load",function(){if(location.protocol!=="about:"&&!window.frameElement)setTimeout(function(){window.print()},500)})<\/script>
+</body></html>`;
+}
+function showOrder(lines,ref){
+  if(!lines.some(l=>byId[l.id])){toast("შეკვეთაში პოზიცია არ არის");return}
+  showOrder.html=orderEnHtml(lines,ref);showOrder.no=ref||"";
+  $("#modal").innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-label="შეკვეთა ინგლისურად"><div class="box"><div class="bar"><strong>შეკვეთა ინგლისურად — ფასების გარეშე</strong><button class="btn primary" id="m-print">დაბეჭდვა</button><button class="btn" id="o-dl">ჩამოტვირთვა</button><button class="btn" id="m-close">დახურვა</button></div><iframe id="m-frame" title="Order"></iframe></div></div>`;
+  $("#m-frame").srcdoc=showOrder.html;
+}
+async function downloadDoc(name,html){
+  if(!dl){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast("ფაილი ჩამოიტვირთა");return}
+  try{await dl.save({filename:name,data:html});toast("ფაილი შენახულია — გახსენით და დაბეჭდვის ფანჯარა თავად გაიხსნება")}
+  catch(e){if(e&&e.code==="declined")return;toast("ვერ ჩამოიტვირთა: "+(e.message||e.code))}
+}
+
 function showGallery(sid){const s=catalog.series.find(x=>x.id===sid);
   $("#modal").innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-label="ფოტო კატალოგი"><div class="box gallery"><div class="bar"><strong>${esc(s.ka)} — ფოტო კატალოგი</strong><span style="font-size:12px;color:var(--muted)">დააჭირეთ გვერდს გასადიდებლად</span><button class="btn" id="m-close">დახურვა</button></div>
   <div class="gscroll">${s.pages.map((n,i)=>`<button class="gimg" aria-label="გვერდი ${i+1}"><img src="${pageSrc(n)}" alt="${esc(s.ka)}, გვერდი ${i+1}" loading="lazy"></button>`).join("")}</div></div></div>`}
@@ -894,6 +961,11 @@ document.addEventListener("click",e=>{
   if(t.dataset.rm!=null){cart.splice(+t.dataset.rm,1);saveCart();render();return}
   if(t.dataset.gallery){showGallery(t.dataset.gallery);return}
   if(t.closest(".gimg")){t.closest(".gimg").classList.toggle("zoom");return}
+  if(t.dataset.bulkcolor){setAllColor(t.dataset.bulkcolor);return}
+  if(t.dataset.linecolor!=null){setLineColor(+t.dataset.i,t.dataset.linecolor);return}
+  if(t.id==="orderen"){showOrder(cart,curQ?curQ.no:"");return}
+  if(t.dataset.qorder){const q=quotes.find(x=>x.id===t.dataset.qorder);if(q)showOrder(q.lines,q.no);return}
+  if(t.id==="o-dl"){downloadDoc("SmartPro-Order-"+(showOrder.no?showOrder.no+"-":"")+new Date().toISOString().slice(0,10)+".html",showOrder.html);return}
   if(t.id==="preview"){showPreview();return}
   if(t.id==="saveq"){saveQuote(false);return}
   if(t.id==="refreshrate"){fetchRates(true);return}
