@@ -938,7 +938,7 @@ function CalculatorStep({ client, onSave, onBack, existingEstimate, readOnly: in
         ${withVat ? `<div class="vat-note">* თანხა მითითებულია დღგ-ს ჩათვლით</div>` : ''}
       </div>
       <div class="ftr">
-        <div class="ftr-c"><span>+995 505 55 65 65</span> · gj.jikia@smartpro.ge · www.smartpro.ge</div>
+        <div class="ftr-c"><span>+995 505 55 65 65</span> · giorgi.j@smartpro.ge · www.smartpro.ge</div>
         <div style="color:#fff;font-size:11px;font-weight:700;text-align:right">SMART PRO<br/><span style="color:rgba(255,255,255,.4);font-size:9px;font-weight:400">გმადლობთ ნდობისთვის!</span></div>
       </div>
     </div>

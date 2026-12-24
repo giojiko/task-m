@@ -305,7 +305,8 @@ export default function PassportPage() {
                 { label: 'ინსტრუქციები', value: passport.instructions },
                 { label: 'შემსრულებელი', value: 'SmartPro Georgia' },
                 { label: 'კონტაქტი', value: '+995 505 55 65 65' },
-                { label: 'ელ.ფოსტა', value: 'gj.jikia@smartpro.ge' },
+                { label: 'მისამართი', value: 'თბილისი, აკაკი წერეთლის 56' },
+                { label: 'ელ.ფოსტა', value: 'giorgi.j@smartpro.ge' },
               ].filter(r => r.value).map((row, i, arr) => (
                 <div key={row.label} style={{
                   display: 'flex', padding: '10px 0',
