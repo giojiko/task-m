@@ -311,6 +311,7 @@ export default function InvoiceEditor({ invoice, prefillClientId, onClose, onSav
         issueDate, dueDate, discount: discountLari, notes,
         totals: recalc,
         prepayPct: Number(prepayPct),
+        paidAmount: invoice?.status === 'partial' ? Number(invoice.paidAmount || 0) : 0,
         lang,
       });
       const win = window.open('', '_blank', 'width=960,height=860,scrollbars=yes');
