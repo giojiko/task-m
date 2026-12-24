@@ -2,10 +2,10 @@
 import { useState, useRef } from 'react';
 import Modal from '@/components/UI/Modal';
 import { useApp } from '@/context/AppContext';
-import { uid, getNextInvoiceNumber, calcInvoiceTotals } from '@/lib/utils';
+import { uid, getNextInvoiceNumber, calcInvoiceTotals, vatModeOf, lineVatInfo } from '@/lib/utils';
 import { buildInvoiceHTML } from '@/lib/invoiceHTML';
 
-const UNITS = ['ცალი','კომპლ.','მეტრი','მ²','საათი','მომსახ.','კგ'];
+const UNITS = ['ცალი','კომპლექტი','მეტრი','მ²','საათი','მომსახურება','კგ'];
 // listPrice = საწყისი (quote) ფასი; salePrice = ჩემი გასაყიდი ფასი (ხელით)
 const emptyItem = () => ({ name: '', qty: 1, unit: 'ცალი', listPrice: 0, salePrice: 0, price: 0, vatEnabled: false, vatRate: 18 });
 
@@ -214,6 +214,7 @@ export default function InvoiceEditor({ invoice, prefillClientId, onClose, onSav
     setItems(prev => prev.map((it, i) => {
       if (i !== idx) return it;
       const updated = { ...it, [key]: val };
+      if (key === 'vatMode') updated.vatEnabled = val === 'add';
       // when listPrice changes, reset salePrice to match (unless user already set a custom price)
       if (key === 'listPrice') {
         const lp = parseFloat(val) || 0;
@@ -367,7 +368,7 @@ export default function InvoiceEditor({ invoice, prefillClientId, onClose, onSav
                     <th style={{ width: 70 }}>ერთ.</th>
                     <th style={{ width: 90 }}>საწყისი ფასი (₾)</th>
                     <th style={{ width: 90 }}>ფასდაკლ. ფასი (₾)</th>
-                    <th style={{ width: 54 }}>დღგ</th>
+                    <th style={{ width: 92 }}>დღგ</th>
                     <th style={{ width: 82 }}>ჯამი</th>
                     <th style={{ width: 40, textAlign: 'center', fontSize: 9, color: 'var(--text-muted)', fontWeight: 600, letterSpacing: '.04em' }}>+/✕</th>
                   </tr>
@@ -380,7 +381,7 @@ export default function InvoiceEditor({ invoice, prefillClientId, onClose, onSav
                     const finalPrice = (!isNaN(sp) && sp > 0) ? sp : lp;
                     const discLari = lp - finalPrice;
                     const lineTotal = Number(item.qty) * finalPrice;
-                    const lineVat = item.vatEnabled ? lineTotal * (Number(item.vatRate ?? 18) / 100) : 0;
+                    const vInfo = lineVatInfo(item, lineTotal);
                     return (
                       <tr key={idx}>
                         <td style={{ color: 'var(--text-muted)', fontSize: 11, textAlign: 'center' }}>{idx + 1}</td>
@@ -505,7 +506,7 @@ export default function InvoiceEditor({ invoice, prefillClientId, onClose, onSav
                           <select className="select"
                             style={{ border: 'none', background: 'var(--bg-subtle)', padding: '4px 4px', fontSize: 12 }}
                             value={item.unit} onChange={e => updItem(idx, 'unit', e.target.value)}>
-                            {UNITS.map(u => <option key={u} style={{ background: 'var(--bg-subtle)', color: 'var(--text-primary)' }}>{u}</option>)}
+                            {(UNITS.includes(item.unit) || !item.unit ? UNITS : [item.unit, ...UNITS]).map(u => <option key={u} style={{ background: 'var(--bg-subtle)', color: 'var(--text-primary)' }}>{u}</option>)}
                           </select>
                         </td>
                         <td>
@@ -554,21 +555,22 @@ export default function InvoiceEditor({ invoice, prefillClientId, onClose, onSav
                           })()}
                         </td>
                         <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 3, justifyContent: 'center' }}>
-                            <input type="checkbox" checked={!!item.vatEnabled}
-                              onChange={e => updItem(idx, 'vatEnabled', e.target.checked)}
-                              style={{ width: 14, height: 14, accentColor: 'var(--accent)' }} />
-                            {item.vatEnabled && (
-                              <input type="number" min="0" max="100" value={item.vatRate ?? 18}
-                                onChange={e => updItem(idx, 'vatRate', Number(e.target.value))}
-                                style={{ width: 30, background: 'transparent', border: 'none',
-                                  borderBottom: '1px dashed var(--border)', color: 'var(--text-primary)',
-                                  fontSize: 11, textAlign: 'center', outline: 'none' }} />
-                            )}
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: 10.5, lineHeight: 1.25 }}>
+                            {[['add', 'დამატება', 'დღგ ემატება შეყვანილ ფასს ზემოდან'], ['incl', 'ჩათვლით', 'შეყვანილ ფასში დღგ უკვე შედის — ცალკე გამოითვლება და ქვემოთ გამოჩნდება']].map(([m, label, tip]) => (
+                              <label key={m} title={tip} style={{ display: 'flex', alignItems: 'center', gap: 3, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                                <input type="checkbox" checked={vInfo.mode === m}
+                                  onChange={e => updItem(idx, 'vatMode', e.target.checked ? m : 'none')}
+                                  style={{ width: 13, height: 13, accentColor: 'var(--accent)' }} />
+                                {label}
+                              </label>
+                            ))}
                           </div>
                         </td>
                         <td style={{ fontWeight: 600, color: 'var(--success)', textAlign: 'right', fontSize: 12.5 }}>
-                          ₾{(lineTotal + lineVat).toFixed(2)}
+                          ₾{vInfo.gross.toFixed(2)}
+                          {vInfo.mode !== 'none' && (
+                            <div style={{ fontSize: 9.5, fontWeight: 400, color: 'var(--text-muted)' }}>დღგ ₾{vInfo.vat.toFixed(2)}</div>
+                          )}
                         </td>
                         <td>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'center' }}>
@@ -715,8 +717,8 @@ export default function InvoiceEditor({ invoice, prefillClientId, onClose, onSav
               </div>
             )}
             {[
-              { label: 'ქვეჯამი',    val: totals.subtotal.toFixed(2) },
-              { label: 'დღგ ჯამი',   val: totals.vatAmount.toFixed(2) },
+              { label: totals.vatAmount > 0 ? 'ფასი დღგ-ს გარეშე' : 'ქვეჯამი', val: totals.subtotal.toFixed(2) },
+              ...(totals.vatAmount > 0 ? [{ label: 'დღგ' + ((totals.vatIncluded > 0 && !(totals.vatAdded > 0)) ? ' (ფასში უკვე შედის)' : ((totals.vatAdded > 0 && !(totals.vatIncluded > 0)) ? ' (ემატება)' : '')), val: totals.vatAmount.toFixed(2) }] : []),
               { label: discountMode === 'pct' ? `ფასდაკლება ${discountPct}%` : 'ფასდაკლება', val: `-${discountLari.toFixed(2)}` },
             ].map(({ label, val }) => (
               <div key={label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>

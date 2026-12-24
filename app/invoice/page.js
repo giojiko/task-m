@@ -3,17 +3,14 @@ import { useState, useMemo, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import AppShell from '@/components/Layout/AppShell';
 import { useApp } from '@/context/AppContext';
-import { fd, uid } from '@/lib/utils';
+import { fd, uid, calcInvoiceTotals } from '@/lib/utils';
 import InvoiceEditor from '@/components/Invoice/InvoiceEditor';
 import Modal from '@/components/UI/Modal';
 import { buildInvoiceHTML } from '@/lib/invoiceHTML';
 
 function reopenPrint(inv) {
-  const totals = {
-    subtotal:  Number(inv.subtotal  ?? 0),
-    vatAmount: Number(inv.vatAmount ?? 0),
-    total:     Number(inv.total     ?? 0),
-  };
+  const calc = calcInvoiceTotals(inv.items || [], Number(inv.discount ?? 0));
+  const totals = { ...calc, total: Number(inv.total ?? calc.total) };
   const html = buildInvoiceHTML({
     client:        inv.clientSnapshot || {},
     items:         inv.items          || [],
