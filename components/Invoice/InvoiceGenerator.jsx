@@ -202,7 +202,7 @@ function buildInvoiceHTML({ client, selectedItems, invoiceNumber, issueDate, due
   <div class="inv-bottom">
     <div class="inv-notes">
       <div class="section-title">შენიშვნები</div>
-      <div class="note-box">ფასები მოიცავს დღგ-ს (18%)</div>
+      <div class="note-box">ფასები მოცემულია ეროვნულ ვალუტაში (GEL) და მოიცავს ყველა გადასახადს, მათ შორის დღგ-ს (18%).</div>
     </div>
     <div class="inv-totals">
       <div class="totals-row"><span class="tl">დღგ (18%)</span><span class="tv">₾ ${vat}</span></div>

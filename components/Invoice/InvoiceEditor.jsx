@@ -184,6 +184,7 @@ export default function InvoiceEditor({ invoice, prefillClientId, onClose, onSav
   const [discountMode,   setDiscountMode]   = useState(invoice?.discountMode ?? 'lari'); // 'lari' | 'pct'
   const [discountPct,    setDiscountPct]    = useState(invoice?.discountPct  ?? 0);
   const [prepayPct,      setPrepayPct]      = useState(invoice?.prepayPct ?? 0);
+  const [lang,           setLang]           = useState(invoice?.lang || 'ka');
   const [notes,          setNotes]          = useState(invoice?.notes     || 'ფასები ეროვნულ ვალუტაში (GEL)');
   const [sellerId,       setSellerId]       = useState(invoice?.sellerId  || '');
   const [items,          setItems]          = useState(
@@ -281,6 +282,7 @@ export default function InvoiceEditor({ invoice, prefillClientId, onClose, onSav
       discountMode: discountMode,
       discountPct:  discountMode === 'pct' ? Number(discountPct) : 0,
       prepayPct: Number(prepayPct),
+      lang,
       notes,
       subtotal:  recalc.subtotal,
       vatAmount: recalc.vatAmount,
@@ -309,6 +311,7 @@ export default function InvoiceEditor({ invoice, prefillClientId, onClose, onSav
         issueDate, dueDate, discount: discountLari, notes,
         totals: recalc,
         prepayPct: Number(prepayPct),
+        lang,
       });
       const win = window.open('', '_blank', 'width=960,height=860,scrollbars=yes');
       win.document.write(html);
@@ -652,6 +655,13 @@ export default function InvoiceEditor({ invoice, prefillClientId, onClose, onSav
                 </span>
               </div>
             )}
+          </div>
+          <div className="fg" style={{ marginBottom: 0 }}>
+            <label className="form-label">ინვოისის ენა</label>
+            <select className="input" value={lang} onChange={e => setLang(e.target.value)}>
+              <option value="ka">ქართული</option>
+              <option value="en">English (ინგლისური)</option>
+            </select>
           </div>
           <div className="fg" style={{ marginBottom: 0 }}>
             <label className="form-label">წინასწარი ჩარიცხვა %</label>

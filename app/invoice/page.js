@@ -21,6 +21,7 @@ function reopenPrint(inv) {
     notes:         inv.notes          || '',
     totals,
     prepayPct:     Number(inv.prepayPct ?? 0),
+    lang:          inv.lang || 'ka',
   });
   const win = window.open('', '_blank', 'width=960,height=860,scrollbars=yes');
   win.document.write(html);
